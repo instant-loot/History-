@@ -6,20 +6,20 @@
 <title>Станция Тишина-4 — Часть 1</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
-  body{background:#0b0e12;color:#e6e1d6;font-family:monospace;
+  body{background:#090c10;color:#ece6da;font-family:'Segoe UI',sans-serif;
        display:flex;flex-direction:column;align-items:center;
        justify-content:center;min-height:100vh;overflow:hidden}
   #wrap{position:relative;width:100%;max-width:360px;aspect-ratio:9/16;
-        background:#11161d;border:1px solid #2b3440;overflow:hidden}
+        background:#10151c;border:1px solid #2b3542;overflow:hidden}
   canvas{width:100%;height:100%;display:block}
   #ui{position:absolute;bottom:10px;left:10px;right:10px;
       display:flex;gap:8px;justify-content:center;z-index:5}
-  button{background:#222b36;color:#f0c47a;border:1px solid #3c4857;
+  button{background:#1e2631;color:#f3c472;border:1px solid #445266;
          padding:8px 14px;border-radius:6px;font-size:13px;cursor:pointer}
-  button:active{transform:scale(0.96)}
-  #sub{position:absolute;bottom:58px;left:16px;right:16px;
-       text-align:center;font-size:14px;line-height:1.35;
-       text-shadow:0 2px 6px #000;pointer-events:none}
+  #sub{position:absolute;bottom:56px;left:14px;right:14px;
+       text-align:center;font-size:14px;font-weight:600;line-height:1.35;
+       background:rgba(8,11,15,0.72);padding:8px 10px;border-radius:8px;
+       text-shadow:0 1px 4px #000;pointer-events:none}
 </style>
 </head>
 <body>
@@ -42,107 +42,116 @@ const captions = [
   [7, 18, "Аппарат не ловил радиоволны. Он фиксировал момент, когда всё пойдёт не по плану."],
   [18, 33, "Сначала инженер подумал, что это сквозняк. Но лента опережала шаги на 40 секунд."],
   [33, 47, "Он заперся в комнате. Самописец выдал полосу: только одна дата и время."],
-  [47, 57, "Свет погас. На ленте было сегодняшнее число... и время ровно через минуту."],
-  [57, 60, ""]
+  [47, 56.5, "Свет погас. На ленте было сегодняшнее число... и время ровно через минуту."]
 ];
-function drawGrain(){
-  ctx.fillStyle = "rgba(255,255,255,0.03)";
-  for(let i=0;i<60;i++) ctx.fillRect(Math.random()*W, Math.random()*H, 2, 2);
+function drawRoomBg(darkness){
+  const sky = ctx.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,"#151f2b"); sky.addColorStop(0.65,"#1b222c"); sky.addColorStop(1,"#101318");
+  ctx.fillStyle = sky; ctx.fillRect(0,0,W,H);
+  // Окно с северным светом и решёткой
+  ctx.fillStyle = "#223244"; ctx.fillRect(65,120,170,210);
+  ctx.strokeStyle = "#4d6782"; ctx.lineWidth = 4; ctx.strokeRect(65,120,170,210);
+  ctx.beginPath(); ctx.moveTo(150,120); ctx.lineTo(150,330); ctx.moveTo(65,225); ctx.lineTo(235,225); ctx.stroke();
+  // Стена, трубы и кабели
+  ctx.strokeStyle = "#2d3846"; ctx.lineWidth = 8;
+  ctx.beginPath(); ctx.moveTo(390,0); ctx.lineTo(390,560); ctx.stroke();
+  ctx.strokeStyle = "#48392b"; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(390,190); ctx.quadraticCurveTo(320,250,340,420); ctx.stroke();
+  // Стол и лампа
+  ctx.fillStyle = "#2b221b"; ctx.fillRect(0,555,W,405);
+  ctx.fillStyle = "#3a2e24"; ctx.fillRect(0,550,W,12);
+  if(darkness > 0){ ctx.fillStyle = `rgba(0,0,0,${darkness})`; ctx.fillRect(0,0,W,H); }
 }
 
-function sceneMap(p){
-  ctx.fillStyle = "#121a24"; ctx.fillRect(0,0,W,H);
-  ctx.strokeStyle = "#243547"; ctx.lineWidth = 1;
-  for(let x=0;x<W;x+=45){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
-  for(let y=0;y<H;y+=45){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
-  ctx.strokeStyle = "#3f5870"; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(60,520); ctx.lineTo(180,440);
-  ctx.lineTo(290,465); ctx.lineTo(430,360); ctx.lineTo(500,390); ctx.stroke();
-  const r = 10 + Math.sin(t*6)*6;
-  ctx.fillStyle = "rgba(240,140,70,0.3)";
-  ctx.beginPath(); ctx.arc(290,465,r*2,0,Math.PI*2); ctx.fill();
-  ctx.fillStyle = "#f0a050";
-  ctx.beginPath(); ctx.arc(290,465,8,0,Math.PI*2); ctx.fill();
-  ctx.fillStyle = "#d9d2c5"; ctx.font = "bold 20px monospace";
-  ctx.fillText("ТИШИНА-4 // 1984", 185, 420);
+function drawEngineer(x, y, talking, tense){
+  ctx.save(); ctx.translate(x, y + Math.sin(t*(tense?8:2.5))*2.5);
+  // Куртка и воротник
+  ctx.fillStyle = "#2b3947";
+  ctx.beginPath(); ctx.moveTo(-88,185); ctx.lineTo(-65,45); ctx.lineTo(65,45); ctx.lineTo(88,185); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "#495d73"; ctx.lineWidth = 3; ctx.stroke();
+  // Шея и голова с лёгким поворотом
+  ctx.fillStyle = "#d9ad87"; ctx.fillRect(-14,22,28,28);
+  ctx.beginPath(); ctx.ellipse(0,-12,36,44,tense?-0.08:0.04,0,Math.PI*2); ctx.fill();
+  // Шапка-ушанка и наушники
+  ctx.fillStyle = "#1c2229";
+  ctx.beginPath(); ctx.ellipse(0,-34,40,22,0,Math.PI,0); ctx.fill();
+  ctx.fillRect(-42,-34,14,34); ctx.fillRect(28,-34,14,34);
+  ctx.strokeStyle = "#e09f48"; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(0,-14,43,Math.PI*1.08,Math.PI*1.92); ctx.stroke();
+  // Глаза, брови и рот (двигается только при речи)
+  const blink = Math.sin(t*1.7) > 0.98;
+  ctx.fillStyle = "#15181c";
+  if(!blink){ ctx.fillRect(-17,-16,8,6); ctx.fillRect(9,-16,8,6); }
+  else { ctx.fillRect(-17,-14,8,2); ctx.fillRect(9,-14,8,2); }
+  ctx.strokeStyle = "#15181c"; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(-20,-24); ctx.lineTo(-8,-21); ctx.moveTo(20,-24); ctx.lineTo(8,-21); ctx.stroke();
+  const mouthH = talking ? 3 + Math.abs(Math.sin(t*14))*7 : 2;
+  ctx.fillStyle = "#3b1c18"; ctx.fillRect(-7,9,14,mouthH);
+  ctx.restore();
+}
+function sceneMap(){
+  ctx.fillStyle = "#0e1620"; ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle = "#223447"; ctx.lineWidth = 1;
+  for(let i=0;i<W;i+=45){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,H);ctx.stroke()}
+  for(let j=0;j<H;j+=45){ctx.beginPath();ctx.moveTo(0,j);ctx.lineTo(W,j);ctx.stroke()}
+  ctx.strokeStyle = "#4d6b8a"; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(50,540); ctx.lineTo(185,450); ctx.lineTo(295,470); ctx.lineTo(450,350); ctx.stroke();
+  const pulse = 12 + Math.sin(t*7)*6;
+  ctx.fillStyle = "rgba(242,148,65,0.28)"; ctx.beginPath(); ctx.arc(295,470,pulse*2,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle = "#f5a65b"; ctx.beginPath(); ctx.arc(295,470,9,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle = "#efe8da"; ctx.font = "bold 22px monospace"; ctx.fillText("ТИШИНА-4 // 1984", 175, 420);
 }
 
-function sceneConsole(p){
-  ctx.fillStyle = "#15191f"; ctx.fillRect(0,0,W,H);
-  ctx.fillStyle = "#222933"; ctx.fillRect(40,260,460,400);
-  ctx.fillStyle = "#0e1613"; ctx.fillRect(70,300,400,150);
-  ctx.strokeStyle = "#5ad48b"; ctx.lineWidth = 3; ctx.beginPath();
-  for(let x=0;x<400;x+=8){
-    const y = 375 + Math.sin((x+t*140)*0.08)*22 + (Math.random()-0.5)*14;
-    if(x===0) ctx.moveTo(70+x,y); else ctx.lineTo(70+x,y);
+function sceneConsole(){
+  drawRoomBg(0.15);
+  ctx.fillStyle = "#242c37"; ctx.fillRect(55,340,430,240);
+  ctx.fillStyle = "#0d1714"; ctx.fillRect(85,375,220,115);
+  ctx.strokeStyle = "#5ae092"; ctx.lineWidth = 3; ctx.beginPath();
+  for(let x=0;x<220;x+=6){
+    const y = 432 + Math.sin((x+t*160)*0.09)*24 + (Math.random()-0.5)*12;
+    x===0 ? ctx.moveTo(85+x,y) : ctx.lineTo(85+x,y);
   }
   ctx.stroke();
-  ctx.fillStyle = "#d6cbb8"; ctx.fillRect(150,510,240,110);
-  ctx.strokeStyle = "#c04b3e"; ctx.lineWidth = 2.5; ctx.beginPath();
-  for(let x=0;x<240;x+=10){
-    const y = 565 + Math.sin((x+t*90)*0.15)*28;
-    if(x===0) ctx.moveTo(150+x,y); else ctx.lineTo(150+x,y);
+  ctx.fillStyle = "#dfd4c0"; ctx.fillRect(325,375,135,170);
+  ctx.strokeStyle = "#c94436"; ctx.lineWidth = 2.5; ctx.beginPath();
+  for(let y=0;y<160;y+=6){
+    const x = 392 + Math.sin((y+t*120)*0.14)*26;
+    y===0 ? ctx.moveTo(x,380+y) : ctx.lineTo(x,380+y);
   }
   ctx.stroke();
-  ctx.fillStyle = "#f0a050"; ctx.fillText("ЗАПИСЬ: 03:14", 190, 495);
+  drawEngineer(190, 650, false, false);
 }
 
-function sceneOperator(p){
-  ctx.fillStyle = "#10141a"; ctx.fillRect(0,0,W,H);
-  const g = ctx.createRadialGradient(270,330,10,270,400,320);
-  g.addColorStop(0,"rgba(240,170,90,0.28)"); g.addColorStop(1,"rgba(16,20,26,0)");
-  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
-  ctx.fillStyle = "#1e252e"; ctx.fillRect(0,600,W,360);
-  ctx.fillStyle = "#0b0e12";
-  ctx.beginPath(); ctx.arc(270,410,48,0,Math.PI*2); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(270,580,90,120,0,0,Math.PI*2); ctx.fill();
-  ctx.strokeStyle = "#f0a050"; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.arc(270,410,54,Math.PI,0); ctx.stroke();
-  ctx.fillStyle = "#e6e1d6"; ctx.font = "18px monospace";
-  ctx.fillText("03:14 — ДВЕРЬ", 195, 670);
-}
-function sceneTension(p){
-  sceneOperator(p);
-  const alpha = Math.min(0.65, p*0.7);
-  ctx.fillStyle = `rgba(0,0,0,${alpha})`; ctx.fillRect(0,0,W,H);
-  if(Math.floor(t*4)%2===0){
-    ctx.fillStyle = "#ff3b30";
-    ctx.beginPath(); ctx.arc(110,640,12,0,Math.PI*2); ctx.fill();
-  }
-}
-
-function sceneTapeFinal(p){
-  if(t > 53){
-    ctx.fillStyle = "#000"; ctx.fillRect(0,0,W,H);
-    ctx.fillStyle = "#e6e1d6"; ctx.font = "bold 22px monospace";
-    ctx.textAlign = "center";
-    ctx.fillText("ПРОДОЛЖЕНИЕ СЛЕДУЕТ", W/2, H/2 - 14);
-    ctx.fillStyle = "#f0a050"; ctx.font = "18px monospace";
-    ctx.fillText("ЧАСТЬ 1", W/2, H/2 + 22);
+function sceneFinal(){
+  if(t >= 53.5){
+    ctx.fillStyle = "#06080b"; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle = "#f0e9db"; ctx.font = "bold 24px monospace"; ctx.textAlign = "center";
+    ctx.fillText("ПРОДОЛЖЕНИЕ СЛЕДУЕТ", W/2, H/2 - 16);
+    ctx.fillStyle = "#f2a65a"; ctx.font = "19px monospace"; ctx.fillText("ЧАСТЬ 1", W/2, H/2 + 20);
     ctx.textAlign = "left"; return;
   }
-  ctx.fillStyle = "#191512"; ctx.fillRect(0,0,W,H);
-  ctx.fillStyle = "#e8dfce"; ctx.fillRect(100,260,340,420);
-  ctx.fillStyle = "#111"; ctx.font = "bold 26px monospace";
-  ctx.fillText("18.12.2026", 170, 420);
-  ctx.fillStyle = "#b83b2a"; ctx.fillText("ЧЕРЕЗ 01:00", 170, 470);
+  drawRoomBg(t > 51 ? 0.85 : 0.35);
+  drawEngineer(165, 650, t < 51, true);
+  ctx.fillStyle = "#ebe2d0"; ctx.fillRect(275,360,210,210);
+  ctx.fillStyle = "#16191e"; ctx.font = "bold 22px monospace"; ctx.fillText("18.12.2026", 310, 445);
+  ctx.fillStyle = "#c43829"; ctx.fillText("+01:00 МИН", 310, 495);
 }
 
 function render(){
-  if(t < 7) sceneMap(t/7);
-  else if(t < 18) sceneConsole((t-7)/11);
-  else if(t < 33) sceneOperator((t-18)/15);
-  else if(t < 47) sceneTension((t-33)/14);
-  else sceneTapeFinal((t-47)/13);
-  drawGrain();
-  const cap = captions.find(c => t >= c[0] && t < c[1]);
-  sub.textContent = cap ? cap[2] : "";
+  if(t < 7) sceneMap();
+  else if(t < 18) sceneConsole();
+  else if(t < 33){ drawRoomBg(0.25); drawEngineer(270, 620, true, false); }
+  else if(t < 47){ drawRoomBg(0.55); drawEngineer(270, 635, true, true); }
+  else sceneFinal();
+  const cap = captions.find(x => t >= x[0] && t < x[1]);
+  sub.style.display = cap ? "block" : "none";
+  if(cap) sub.textContent = cap[2];
 }
 
 function loop(){
   if(!running) return;
   t += 1/30;
-  if(t >= 60){ running = false; t = 59.9; }
+  if(t >= 56.5){ running = false; t = 56.5; render(); return; }
   render(); req = setTimeout(loop, 33);
 }
 
@@ -150,7 +159,7 @@ function startAnim(){ t = 0; running = true; clearTimeout(req); loop(); }
 
 function recordVideo(){
   const stream = c.captureStream(30);
-  const rec = new MediaRecorder(stream, {mimeType: 'video/webm'});
+  const rec = new MediaRecorder(stream, {mimeType:'video/webm'});
   const chunks = [];
   rec.ondataavailable = e => chunks.push(e.data);
   rec.onstop = () => {
@@ -159,7 +168,7 @@ function recordVideo(){
     a.download = 'tishina-4-part1.webm'; a.click();
   };
   startAnim(); rec.start();
-  setTimeout(() => rec.stop(), 60500);
+  setTimeout(() => rec.stop(), 56700);
 }
 render();
 </script>
